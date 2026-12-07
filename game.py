@@ -1,36 +1,116 @@
+from enum import IntEnum
 import pyxel
 
-pyxel.init(156,156,title='Sokoban',fps=60)
+TILE_SIZE = 16
+player_x = 1
+player_y = 2
+boxLists = [(2, 2)]
 
-def deplacement(x, y):
-##attribution des touches zqsd et fleche directionnel pour le deplacement + nombre de pixel parcouru
-    if pyxel.btn(pyxel.KEY_RIGHT) or pyxel.btn(pyxel.KEY_D):
-        if x < 150 :
-            x = x + 1  # 1 pixel vers la droite
-    if pyxel.btn(pyxel.KEY_LEFT) or pyxel.btn(pyxel.KEY_Q):
-        if x > 0:
-            x = x - 1  # 1 pixel vers la gauche
-    if pyxel.btn(pyxel.KEY_DOWN) or pyxel.btn(pyxel.KEY_S):
-        if y < 148 :
-            y = y + 1  # 1 pixel vers le bas
-    if pyxel.btn(pyxel.KEY_UP) or pyxel.btn(pyxel.KEY_Z):
-        if y > 0 :
-            y = y - 1  # 1 pixel vers le haut
-    return x, y
+## pour facilite et rendre plus visuel les couleurs choisi (au lieu d'avoir de simple int brute)
+class Color(IntEnum):
+    RED = 8
+    GREEN = 3
+    BLACK = 0
+    NAVY = 1
+    PURPLE = 2
+    BROWN = 4
+    DARK_BLUE = 5
+    LIGHT_BLUE = 6
+    WHITE = 7
+    ORANGE = 9
+    YELLOW = 10
+    LIME = 11
+    CYAN = 12
+    GRAY = 13
+    PINK = 14
+    PEACH = 15
 
+carte_test = [
+    "#####",
+    "#   #",
+    "#   #",
+    "# . #",
+    "#####",
+]
+
+width = len(carte_test[0]) * 16   ## fenetre s'adapte a la longueur des cases max (horizontal et vertical)
+height = len(carte_test) * 16
+pyxel.init(width, height, title = 'Sokoban', fps = 60)
+
+def deplacement():
+## attribution des touches zqsd et fleche directionnel pour le deplacement + retourne vecteur de direction
+    if pyxel.btnp(pyxel.KEY_RIGHT) or pyxel.btnp(pyxel.KEY_D):
+        return (1, 0)
+    
+    if pyxel.btnp(pyxel.KEY_LEFT) or pyxel.btnp(pyxel.KEY_Q):
+        return (-1, 0)
+    
+    if pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.KEY_S):
+        return (0, 1)
+    
+    if pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_Z):
+        return (0, -1)
+    
+    return (0, 0)
 
 
 def update():
     if pyxel.btnp(pyxel.KEY_ESCAPE):
         pyxel.quit()
-    global deplacement_x,deplacement_y,fond_liste,tirs_liste,ennemi_liste,vies,score_,debut,difficulty
-        
-    deplacement_x, deplacement_y = deplacement(deplacement_x, deplacement_y)
+    global player_x,player_y, boxLists
+
+    dx, dy = deplacement()                                                  ## recupere le vecteur de direction souhaite
+    if dx == 0 and dy == 0: return; 
+    
+    nx = player_x + dx                                                      ## ajoute ceci a la coordone x et y du joueur (en gros c'est la case ou le joueur veux ce deplace)
+    ny = player_y + dy
+
+    if carte_test[ny][nx] == "#":                                           ## si c'est un mur on fait rien
+        return
+    elif (nx, ny) in boxLists:                                              ## si on tombe sur une case boite, on calcule les cases derriere la boite
+        bnx = nx + dx
+        bny = ny + dy
+        if carte_test[bny][bnx] != "#" and (bnx, bny) not in boxLists:      ## si la case derriere n'est ni un mur ni une autre boite
+            print("boite peux et va etre deplace!")                         ## on avance la boite aux nouvelles coordonnees et on avance le joueur
+            index = boxLists.index((nx, ny))
+            boxLists[index] = (bnx, bny)
+            player_x = nx
+            player_y = ny
+        else:
+            return
+    else:
+        player_x = nx                                                       ## si ya rien qui bloque, on avance simplement le joueur
+        player_y = ny
 
 def draw():
     pyxel.cls(0)
-    pyxel.rect(deplacement_x, deplacement_y, 6, 8, 5)
 
-deplacement_x=60
-deplacement_y=60
+    ##\--------Logique de detection et d'affichage du contenu de la carte (pour les murs, boites et cible)---------/
+    for i in range(len(carte_test)):
+        for j in range(len(carte_test[i])):
+            if carte_test[i][j] == '#':
+                pyxel.rect(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.NAVY)
+            elif carte_test[i][j] == ' ':
+                pyxel.rect(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
+            elif carte_test[i][j] == '.':
+                pyxel.rect(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
+                target_size = 1
+                target_marge = (TILE_SIZE - target_size) // 2
+
+                ## dessine le cercle au centre du carre ou faut depose la boite
+                pyxel.circ(j * TILE_SIZE + target_marge, i * TILE_SIZE + target_marge, 5, Color.WHITE)
+
+    for bx, by in boxLists:                             ## parcourt toutes les coordonnes de la liste de boite
+        if not carte_test[by][bx] == ".":               ## si la boite n'est pas sur une cible on colorie la case en marron, sinon en vert
+            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.BROWN)
+        else:
+            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.GREEN)
+            print("Niveau reussi!")
+
+    player_size = 10
+    marge = (TILE_SIZE - player_size) // 2
+
+    ## dessine le carre du joueur, centre au milieu de sa case actuelle
+    pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge, player_size, player_size, Color.YELLOW)
+
 pyxel.run(update, draw)
