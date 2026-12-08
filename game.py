@@ -1,4 +1,5 @@
 from enum import IntEnum
+from copy import deepcopy
 import pyxel
 
 TILE_SIZE = 16
@@ -38,11 +39,25 @@ carte_test = [
 ## Lecture des niveaux dans niveaux.txt 
 ## dans le fichier : # mur, espace sol, . cible, @ joueur, $ boite
 ## les niveaux sont separés par une ligne vide
-fichier = open("niveaux.txt")
-texte = fichier.read()
-fichier.close()
-niveaux = texte.split("\n\n")      ## Une ligne vide entre deux niveaux, on fait deux retours à la ligne pour séparer les niveaux
+fichier1 = open("level1.txt")
+fichier2 = open("level2.txt")
+fichier3 = open("level3.txt")
 
+niveau1 = fichier1.read()       ## probleme potentiel : stock tout en une chaine de charactere je crois est donc indexation impossible, utilise des prints pour verifie 
+niveau2 = fichier2.read()
+niveau3 = fichier3.read()
+
+fichier1.close()
+fichier2.close()
+fichier3.close()
+
+##print(niveau1)
+##print(niveau2)
+##print(niveau3)
+
+print(carte_test)
+carte_test = deepcopy(niveau1)  ## COPIE LE NIVEAU 1 ( LE CONTENU DE LA LISTE ) DANS LA LISTE CARTE_TEST ( REMPLACE SON CONTENU)
+print(carte_test)
 
 width = len(carte_test[0]) * 16   ## fenetre s'adapte a la longueur des cases max (horizontal et vertical)
 height = len(carte_test) * 16
@@ -101,6 +116,7 @@ def dessiner_hud():
                                                                       ## bande noire en haut de l'ecran avec les infos du jeu
     pyxel.rect(0, 0, width, 10, Color.BLACK)                          ## le fond du HUD
     pyxel.text(2, 2, "Niveau " + str(niveau_actuel), Color.WHITE)     ## le texte
+    pyxel.text(45, 2, "Steps: " + str(player_step), Color.WHITE)
 
 def draw():
     pyxel.cls(0)
