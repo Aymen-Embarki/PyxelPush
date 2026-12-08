@@ -6,6 +6,7 @@ player_x = 1
 player_y = 2
 boxLists = [(2, 2)]
 niveau_actuel = 1 #numéro du niveau affiché dans le HUD
+player_step = 0
 
 ## pour facilite et rendre plus visuel les couleurs choisi (au lieu d'avoir de simple int brute)
 class Color(IntEnum):
@@ -67,7 +68,7 @@ def deplacement():
 def update():
     if pyxel.btnp(pyxel.KEY_ESCAPE):
         pyxel.quit()
-    global player_x,player_y, boxLists
+    global player_x, player_y, player_step, boxLists
 
     dx, dy = deplacement()                                                  ## recupere le vecteur de direction souhaite
     if dx == 0 and dy == 0: return; 
@@ -86,11 +87,15 @@ def update():
             boxLists[index] = (bnx, bny)
             player_x = nx
             player_y = ny
+            player_step += 1
         else:
             return
     else:
         player_x = nx                                                       ## si ya rien qui bloque, on avance simplement le joueur
         player_y = ny
+        player_step += 1
+
+    print(f"Le joueur a fait : {player_step} step.")
 
 def dessiner_hud():
                                                                       ## bande noire en haut de l'ecran avec les infos du jeu
@@ -121,6 +126,7 @@ def draw():
         else:
             pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.GREEN)
             print("Niveau reussi!")
+
 
     player_size = 10
     marge = (TILE_SIZE - player_size) // 2
