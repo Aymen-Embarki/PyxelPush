@@ -5,6 +5,7 @@ TILE_SIZE = 16
 player_x = 1
 player_y = 2
 boxLists = [(2, 2)]
+niveau_actuel = 1 #numéro du niveau affiché dans le HUD
 player_step = 0
 
 ## pour facilite et rendre plus visuel les couleurs choisi (au lieu d'avoir de simple int brute)
@@ -33,6 +34,15 @@ carte_test = [
     "# . #",
     "#####",
 ]
+
+## Lecture des niveaux dans niveaux.txt 
+## dans le fichier : # mur, espace sol, . cible, @ joueur, $ boite
+## les niveaux sont separés par une ligne vide
+fichier = open("niveaux.txt")
+texte = fichier.read()
+fichier.close()
+niveaux = texte.split("\n\n")      ## Une ligne vide entre deux niveaux, on fait deux retours à la ligne pour séparer les niveaux
+
 
 width = len(carte_test[0]) * 16   ## fenetre s'adapte a la longueur des cases max (horizontal et vertical)
 height = len(carte_test) * 16
@@ -87,6 +97,11 @@ def update():
 
     print(f"Le joueur a fait : {player_step} step.")
 
+def dessiner_hud():
+                                                                      ## bande noire en haut de l'ecran avec les infos du jeu
+    pyxel.rect(0, 0, width, 10, Color.BLACK)                          ## le fond du HUD
+    pyxel.text(2, 2, "Niveau " + str(niveau_actuel), Color.WHITE)     ## le texte
+
 def draw():
     pyxel.cls(0)
 
@@ -118,5 +133,6 @@ def draw():
 
     ## dessine le carre du joueur, centre au milieu de sa case actuelle
     pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge, player_size, player_size, Color.YELLOW)
+    dessiner_hud()                                                    ## dessine le HUD en dernier, par-dessus tout
 
 pyxel.run(update, draw)
