@@ -3,6 +3,7 @@ import pyxel
 
 TILE_SIZE = 16
 HUD_HEIGHT = 10
+ZONE_COMMANDES = 30     ## hauteur de la zone ou on affiche les commandes, en bas de l'ecran
 
 player_x = 1
 player_y = 2
@@ -44,19 +45,9 @@ else:
     max_cols = 5
     max_rows = 5
 
-Zone_bouton = 40 # hauteur de la zone des flèches directionnelles
-Taille_bouton = 12 # taille d'un bouton directionnel
-
 width = max_cols * TILE_SIZE
-height = max_rows * TILE_SIZE + HUD_HEIGHT + Zone_bouton     ## Zone des fleches en bas
+height = max_rows * TILE_SIZE + HUD_HEIGHT + ZONE_COMMANDES     ## + la zone des commandes en bas
 pyxel.init(width, height, title="Sokoban", fps=60)
-pyxel.mouse(True) # affiche le curseur de la souris
-cx = width // 2 # milieu de l'écran en x
-y0 = height - Zone_bouton + 4 # Zone des boutons se situant en bas de l'écran
-bouton_haut   = (cx - 6,  y0)
-bouton_gauche = (cx - 20, y0 + 14)
-bouton_bas    = (cx - 6,  y0 + 14)
-bouton_droite = (cx + 8,  y0 + 14)
 
 carte_test = []
 
@@ -101,25 +92,18 @@ def victoire():
             return False
     return True
 
-## vrai si on vient de cliquer ET que la souris est a l'interieur du bouton
-def clic_bouton(bouton):
-    x, y = bouton
-    return (pyxel.btnp(pyxel.MOUSE_BUTTON_LEFT)
-            and x <= pyxel.mouse_x < x + Taille_bouton
-            and y <= pyxel.mouse_y < y + Taille_bouton)
-
 def deplacement():
 ## attribution des touches zqsd et fleche directionnel pour le deplacement + retourne vecteur de direction
-    if pyxel.btnp(pyxel.KEY_RIGHT) or pyxel.btnp(pyxel.KEY_D) or clic_bouton(bouton_droite):
+    if pyxel.btnp(pyxel.KEY_RIGHT) or pyxel.btnp(pyxel.KEY_D):
         return (1, 0)
     
-    if pyxel.btnp(pyxel.KEY_LEFT) or pyxel.btnp(pyxel.KEY_Q) or clic_bouton(bouton_gauche):
+    if pyxel.btnp(pyxel.KEY_LEFT) or pyxel.btnp(pyxel.KEY_Q):
         return (-1, 0)
     
-    if pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.KEY_S) or clic_bouton(bouton_bas):
+    if pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.KEY_S):
         return (0, 1)
     
-    if pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_Z) or clic_bouton(bouton_haut):
+    if pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_Z):
         return (0, -1)
     
     return (0, 0)
@@ -178,23 +162,12 @@ def dessiner_hud():
     pyxel.text(2, 2, f"Niveau {niveau_actuel}/{len(levels)}", Color.WHITE)     ## le texte
     pyxel.text(75, 2, f"Steps: {player_step}", Color.WHITE)
 
-## dessine les 4 fleches : un contour gris + un triangle blanc qui pointe dans la direction
-def dessiner_boutons():
-    x, y = bouton_haut
-    pyxel.rectb(x, y, Taille_bouton, Taille_bouton, Color.GRAY)
-    pyxel.tri(x + 6, y + 3, x + 3, y + 8, x + 9, y + 8, Color.WHITE)
-
-    x, y = bouton_bas
-    pyxel.rectb(x, y, Taille_bouton, Taille_bouton, Color.GRAY)
-    pyxel.tri(x + 3, y + 4, x + 9, y + 4, x + 6, y + 9, Color.WHITE)
-
-    x, y = bouton_gauche
-    pyxel.rectb(x, y, Taille_bouton, Taille_bouton, Color.GRAY)
-    pyxel.tri(x + 3, y + 6, x + 8, y + 3, x + 8, y + 9, Color.WHITE)
-
-    x, y = bouton_droite
-    pyxel.rectb(x, y, Taille_bouton, Taille_bouton, Color.GRAY)
-    pyxel.tri(x + 9, y + 6, x + 4, y + 3, x + 4, y + 9, Color.WHITE)
+def dessiner_commandes():
+    ## affiche les touches du jeu en bas de l'ecran (pas d'accents : la police de Pyxel ne les gere pas)
+    y = height - ZONE_COMMANDES + 4                                     ## haut de la zone des commandes
+    pyxel.text(4, y,      "Fleches / ZQSD : se deplacer", Color.WHITE)  ## une ligne tous les 8 pixels
+    pyxel.text(4, y + 8,  "R : recommencer le niveau",   Color.WHITE)
+    pyxel.text(4, y + 16, "Echap : quitter",             Color.GRAY)
 
 def draw():
     pyxel.cls(Color.BLACK)
@@ -241,7 +214,7 @@ def draw():
     pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge + HUD_HEIGHT, player_size, player_size, Color.YELLOW)
 
     dessiner_hud()                                                    ## dessine le HUD en dernier, par-dessus tout
-    dessiner_boutons()                                                ## dessine les fleches dans la zone du bas
+    dessiner_commandes()                                              ## rappel des touches en bas de l'ecran
 
 if levels:
     charge_levels()
