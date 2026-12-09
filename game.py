@@ -3,33 +3,25 @@ import pyxel
 
 TILE_SIZE = 16
 HUD_HEIGHT = 10
+SPR_PLAYER = (0, 0)
+SPR_FLOOR  = (16, 0)
+SPR_BOX    = (32, 0)
+SPR_BOX_OK = (48, 0)
+SPR_WALL   = (64, 0)
 ZONE_COMMANDES = 30     ## hauteur de la zone ou on affiche les commandes, en bas de l'ecran
 
-player_x = 1
-player_y = 2
-boxLists = [(2, 2)]
 niveau_actuel = 1 #numéro du niveau affiché dans le HUD
 player_step = 0
-game_finished = False
+
 
 ## pour facilite et rendre plus visuel les couleurs choisi (au lieu d'avoir de simple int brute)
 class Color(IntEnum):
-    RED = 8
-    GREEN = 3
     BLACK = 0
-    NAVY = 1
-    PURPLE = 2
-    BROWN = 4
-    DARK_BLUE = 5
-    LIGHT_BLUE = 6
+    GRAY = 3
     WHITE = 7
-    ORANGE = 9
-    YELLOW = 10
-    LIME = 11
-    CYAN = 12
-    GRAY = 13
-    PINK = 14
-    PEACH = 15
+    RED = 11
+    YELLOW = 14
+    LIME = 15
 
 ## Lire les .txt
 def read_levels(fichier):
@@ -45,9 +37,36 @@ else:
     max_cols = 5
     max_rows = 5
 
+PALETTE = [
+    0x000000,
+    0x262B44,  
+    0x3A4466,  
+    0x5A6988,  
+    0x124E89,  
+    0x0099DB,  
+    0x2CE8F5,  
+    0xFFFFFF,  
+    0x68386C,  
+    0xB55088,  
+    0xF6757A,  
+    0xA22633,  
+    0x733E39,  
+    0xBE4A2F,  
+    0xFEE761, 
+    0x63C74D,  
+]
+
+
 width = max_cols * TILE_SIZE
 height = max_rows * TILE_SIZE + HUD_HEIGHT + ZONE_COMMANDES     ## + la zone des commandes en bas
 pyxel.init(width, height, title="Sokoban", fps=60)
+pyxel.colors.from_list(PALETTE)
+
+pyxel.images[0].load(0, 0, "player.png")
+pyxel.images[0].load(16, 0, "floor.png")
+pyxel.images[0].load(32, 0, "box.png")
+pyxel.images[0].load(48, 0, "box_ok.png")
+pyxel.images[0].load(64, 0, "wall.png")
 
 carte_test = []
 
@@ -169,6 +188,11 @@ def dessiner_commandes():
     pyxel.text(4, y + 8,  "R : recommencer le niveau",   Color.WHITE)
     pyxel.text(4, y + 16, "Echap : quitter",             Color.GRAY)
 
+def dessiner_sprite(sprite, x, y, transparent=True):
+    u, v = sprite
+    colkey = Color.BLACK if transparent else None
+    pyxel.blt(x, y, 0, u, v, TILE_SIZE, TILE_SIZE, colkey)
+
 def draw():
     pyxel.cls(Color.BLACK)
 
@@ -183,36 +207,33 @@ def draw():
         pyxel.text(texte_x, texte_y, texte, Color.LIME)
         dessiner_hud()
         return
-    
-    ##\--------Logique de detection et d'affichage du contenu de la carte (pour les murs, boites et cible)---------/
+
+    for i in range(max_rows):
+        for j in range(max_cols):
+            dessiner_sprite(SPR_WALL, j * TILE_SIZE, i * TILE_SIZE + HUD_HEIGHT, False)
+        ##\--------Logique de detection et d'affichage du contenu de la carte (pour les murs, boites et cible)---------/
     for i in range(len(carte_test)):
         for j in range(len(carte_test[i])):
             case_x = j * TILE_SIZE
             case_y = i * TILE_SIZE + HUD_HEIGHT
 
             if carte_test[i][j] == "#":
-                pyxel.rect(case_x, case_y, TILE_SIZE, TILE_SIZE, Color.NAVY)
+                dessiner_sprite(SPR_WALL, case_x, case_y, False)
             elif carte_test[i][j] == " ":
-                pyxel.rect(case_x, case_y, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
+                dessiner_sprite(SPR_FLOOR, case_x, case_y, False)
             elif carte_test[i][j] == ".":
-                pyxel.rect(case_x, case_y, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
-                centre_x = case_x + TILE_SIZE // 2
-                centre_y = case_y + TILE_SIZE // 2
-                pyxel.circ(centre_x, centre_y, 3, Color.WHITE)
+                dessiner_sprite(SPR_FLOOR, case_x, case_y, False)
+                pyxel.circ(case_x + TILE_SIZE // 2, case_y + TILE_SIZE // 2, 3, Color.WHITE)
 
-
-    for bx, by in boxLists:                             ## parcourt toutes les coordonnes de la liste de boite
-        if not carte_test[by][bx] == ".":               ## si la boite n'est pas sur une cible on colorie la case en marron, sinon en vert
-            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE + HUD_HEIGHT, TILE_SIZE, TILE_SIZE, Color.BROWN)
+    for bx, by in boxLists:
+        x = bx * TILE_SIZE
+        y = by * TILE_SIZE + HUD_HEIGHT
+        if carte_test[by][bx] == ".":
+            dessiner_sprite(SPR_BOX_OK, x, y)
         else:
-            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE + HUD_HEIGHT, TILE_SIZE, TILE_SIZE, Color.GREEN)
-
-    
+            dessiner_sprite(SPR_BOX, x, y)
     ## dessine le carre du joueur, centre au milieu de sa case actuelle
-    player_size = 10
-    marge = (TILE_SIZE - player_size) // 2
-    pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge + HUD_HEIGHT, player_size, player_size, Color.YELLOW)
-
+    dessiner_sprite(SPR_PLAYER, player_x * TILE_SIZE, player_y * TILE_SIZE + HUD_HEIGHT)
     dessiner_hud()                                                    ## dessine le HUD en dernier, par-dessus tout
     dessiner_commandes()                                              ## rappel des touches en bas de l'ecran
 
