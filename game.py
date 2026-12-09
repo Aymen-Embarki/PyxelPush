@@ -3,6 +3,7 @@ import pyxel
 
 TILE_SIZE = 16
 HUD_HEIGHT = 10
+ZONE_COMMANDES = 30     ## hauteur de la zone ou on affiche les commandes, en bas de l'ecran
 
 player_x = 1
 player_y = 2
@@ -45,7 +46,7 @@ else:
     max_rows = 5
 
 width = max_cols * TILE_SIZE
-height = max_rows * TILE_SIZE + HUD_HEIGHT
+height = max_rows * TILE_SIZE + HUD_HEIGHT + ZONE_COMMANDES     ## + la zone des commandes en bas
 pyxel.init(width, height, title="Sokoban", fps=60)
 
 carte_test = []
@@ -161,6 +162,13 @@ def dessiner_hud():
     pyxel.text(2, 2, f"Niveau {niveau_actuel}/{len(levels)}", Color.WHITE)     ## le texte
     pyxel.text(75, 2, f"Steps: {player_step}", Color.WHITE)
 
+def dessiner_commandes():
+    ## affiche les touches du jeu en bas de l'ecran (pas d'accents : la police de Pyxel ne les gere pas)
+    y = height - ZONE_COMMANDES + 4                                     ## haut de la zone des commandes
+    pyxel.text(4, y,      "Fleches / ZQSD : se deplacer", Color.WHITE)  ## une ligne tous les 8 pixels
+    pyxel.text(4, y + 8,  "R : recommencer le niveau",   Color.WHITE)
+    pyxel.text(4, y + 16, "Echap : quitter",             Color.GRAY)
+
 def draw():
     pyxel.cls(Color.BLACK)
 
@@ -206,6 +214,7 @@ def draw():
     pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge + HUD_HEIGHT, player_size, player_size, Color.YELLOW)
 
     dessiner_hud()                                                    ## dessine le HUD en dernier, par-dessus tout
+    dessiner_commandes()                                              ## rappel des touches en bas de l'ecran
 
 if levels:
     charge_levels()
