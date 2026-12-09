@@ -1,13 +1,15 @@
 from enum import IntEnum
-from copy import deepcopy
 import pyxel
 
 TILE_SIZE = 16
+HUD_HEIGHT = 10
+
 player_x = 1
 player_y = 2
 boxLists = [(2, 2)]
 niveau_actuel = 1 #numéro du niveau affiché dans le HUD
 player_step = 0
+game_finished = False
 
 ## pour facilite et rendre plus visuel les couleurs choisi (au lieu d'avoir de simple int brute)
 class Color(IntEnum):
@@ -28,40 +30,66 @@ class Color(IntEnum):
     PINK = 14
     PEACH = 15
 
-carte_test = [
-    "#####",
-    "#   #",
-    "#   #",
-    "# . #",
-    "#####",
-]
+## Lire les .txt
+def read_levels(fichier):
+    with open(fichier) as f:            ## with open permet de fermer le fichier tout seul. A supprimer : niveaux1/2/3 fichier 1/2/3 deepcopy
+        blocs = f.read().strip().split("\n\n")
+    return [bloc.splitlines() for bloc in blocs if bloc.strip()]
 
-## Lecture des niveaux dans niveaux.txt 
-## dans le fichier : # mur, espace sol, . cible, @ joueur, $ boite
-## les niveaux sont separés par une ligne vide
-fichier1 = open("level1.txt")
-fichier2 = open("level2.txt")
-fichier3 = open("level3.txt")
+levels = read_levels("levels.txt")
+if levels:
+    max_cols = max(len(ligne) for niv in levels for ligne in niv)
+    max_rows = max(len(niv) for niv in levels)
+else:
+    max_cols = 5
+    max_rows = 5
 
-niveau1 = fichier1.read()       ## probleme potentiel : stock tout en une chaine de charactere je crois est donc indexation impossible, utilise des prints pour verifie 
-niveau2 = fichier2.read()
-niveau3 = fichier3.read()
+width = max_cols * TILE_SIZE
+height = max_rows * TILE_SIZE + HUD_HEIGHT
+pyxel.init(width, height, title="Sokoban", fps=60)
 
-fichier1.close()
-fichier2.close()
-fichier3.close()
+carte_test = []
 
-##print(niveau1)
-##print(niveau2)
-##print(niveau3)
+## Charger les niveaux
+def charge_levels():
+    global carte_test, boxLists, player_x, player_y, player_step, jeu_termine
+    brut = levels[niveau_actuel - 1]
 
-print(carte_test)
-carte_test = deepcopy(niveau1)  ## COPIE LE NIVEAU 1 ( LE CONTENU DE LA LISTE ) DANS LA LISTE CARTE_TEST ( REMPLACE SON CONTENU)
-print(carte_test)
+    largeur_niv = 0
+    for i in range(len(brut)):
+        if len(brut[i]) > largeur_niv:
+            largeur_niv = len(brut[i])
+    
+    carte_test = []
+    boxLists = []
+    for y in range(len(brut)):
+        ligne = ""
+        for x in range(len(brut[y])):
+            c = brut[y][x]
+            if c in "@+":
+                player_x, player_y = x, y
+            if c in "$*":
+                boxLists.append((x, y))
+            if c in "+*.":
+                ligne += "."
+            elif c == "#":
+                ligne += "#"
+            else:
+                ligne += " "
+        carte_test.append(ligne)
 
-width = len(carte_test[0]) * 16   ## fenetre s'adapte a la longueur des cases max (horizontal et vertical)
-height = len(carte_test) * 16
-pyxel.init(width, height, title = 'Sokoban', fps = 60)
+    player_step = 0
+    jeu_termine = False
+
+
+## Definir la réussite du niveau
+def victoire():
+    if not boxLists:
+        return False
+    for bx, by in boxLists:
+        if carte_test[by][bx] != ".":
+            return False
+    return True
 
 def deplacement():
 ## attribution des touches zqsd et fleche directionnel pour le deplacement + retourne vecteur de direction
@@ -81,23 +109,33 @@ def deplacement():
 
 
 def update():
+    global player_x, player_y, player_step, boxLists, niveau_actuel, jeu_termine
+
     if pyxel.btnp(pyxel.KEY_ESCAPE):
         pyxel.quit()
-    global player_x, player_y, player_step, boxLists
 
+    if pyxel.btnp(pyxel.KEY_R):
+        charge_levels()
+
+    if jeu_termine or not levels:
+        return
+    
     dx, dy = deplacement()                                                  ## recupere le vecteur de direction souhaite
-    if dx == 0 and dy == 0: return; 
+    if dx == 0 and dy == 0: return 
     
     nx = player_x + dx                                                      ## ajoute ceci a la coordone x et y du joueur (en gros c'est la case ou le joueur veux ce deplace)
     ny = player_y + dy
+
+    if ny < 0 or ny >= len(carte_test) or nx < 0 or nx >= len(carte_test[ny]):
+        return
 
     if carte_test[ny][nx] == "#":                                           ## si c'est un mur on fait rien
         return
     elif (nx, ny) in boxLists:                                              ## si on tombe sur une case boite, on calcule les cases derriere la boite
         bnx = nx + dx
         bny = ny + dy
-        if carte_test[bny][bnx] != "#" and (bnx, bny) not in boxLists:      ## si la case derriere n'est ni un mur ni une autre boite
-            print("boite peux et va etre deplace!")                         ## on avance la boite aux nouvelles coordonnees et on avance le joueur
+        if carte_test[bny][bnx] != "#" and (bnx, bny) not in boxLists:      ## si la case derriere n'est ni un mur ni une autre boite                      
+            ## on avance la boite aux nouvelles coordonnees et on avance le joueur
             index = boxLists.index((nx, ny))
             boxLists[index] = (bnx, bny)
             player_x = nx
@@ -110,45 +148,66 @@ def update():
         player_y = ny
         player_step += 1
 
-    print(f"Le joueur a fait : {player_step} step.")
+    if victoire():
+        if niveau_actuel < len(levels):
+            niveau_actuel += 1
+            charge_levels()
+        else:
+            jeu_termine = True
 
 def dessiner_hud():
                                                                       ## bande noire en haut de l'ecran avec les infos du jeu
-    pyxel.rect(0, 0, width, 10, Color.BLACK)                          ## le fond du HUD
-    pyxel.text(2, 2, "Niveau " + str(niveau_actuel), Color.WHITE)     ## le texte
-    pyxel.text(45, 2, "Steps: " + str(player_step), Color.WHITE)
+    pyxel.rect(0, 0, width, HUD_HEIGHT, Color.BLACK)                          ## le fond du HUD
+    pyxel.text(2, 2, f"Niveau {niveau_actuel}/{len(levels)}", Color.WHITE)     ## le texte
+    pyxel.text(75, 2, f"Steps: {player_step}", Color.WHITE)
 
 def draw():
-    pyxel.cls(0)
+    pyxel.cls(Color.BLACK)
 
+    if not levels:
+        pyxel.text(10, 10, "Aucun niveau dans levels.txt", Color.RED)
+        return
+
+    if jeu_termine:
+        texte = "Bien jouer!"
+        texte_x = max(0, (width - len(texte) * 4) // 2)
+        texte_y = height // 2 - 3
+        pyxel.text(texte_x, texte_y, texte, Color.LIME)
+        dessiner_hud()
+        return
+    
     ##\--------Logique de detection et d'affichage du contenu de la carte (pour les murs, boites et cible)---------/
     for i in range(len(carte_test)):
         for j in range(len(carte_test[i])):
-            if carte_test[i][j] == '#':
-                pyxel.rect(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.NAVY)
-            elif carte_test[i][j] == ' ':
-                pyxel.rect(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
-            elif carte_test[i][j] == '.':
-                pyxel.rect(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
-                target_size = 1
-                target_marge = (TILE_SIZE - target_size) // 2
+            case_x = j * TILE_SIZE
+            case_y = i * TILE_SIZE + HUD_HEIGHT
 
-                ## dessine le cercle au centre du carre ou faut depose la boite
-                pyxel.circ(j * TILE_SIZE + target_marge, i * TILE_SIZE + target_marge, 5, Color.WHITE)
+            if carte_test[i][j] == "#":
+                pyxel.rect(case_x, case_y, TILE_SIZE, TILE_SIZE, Color.NAVY)
+            elif carte_test[i][j] == " ":
+                pyxel.rect(case_x, case_y, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
+            elif carte_test[i][j] == ".":
+                pyxel.rect(case_x, case_y, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
+                centre_x = case_x + TILE_SIZE // 2
+                centre_y = case_y + TILE_SIZE // 2
+                pyxel.circ(centre_x, centre_y, 3, Color.WHITE)
+
 
     for bx, by in boxLists:                             ## parcourt toutes les coordonnes de la liste de boite
         if not carte_test[by][bx] == ".":               ## si la boite n'est pas sur une cible on colorie la case en marron, sinon en vert
-            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.BROWN)
+            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE + HUD_HEIGHT, TILE_SIZE, TILE_SIZE, Color.BROWN)
         else:
-            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE, TILE_SIZE, TILE_SIZE, Color.GREEN)
-            print("Niveau reussi!")
+            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE + HUD_HEIGHT, TILE_SIZE, TILE_SIZE, Color.GREEN)
 
-
+    
+    ## dessine le carre du joueur, centre au milieu de sa case actuelle
     player_size = 10
     marge = (TILE_SIZE - player_size) // 2
+    pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge + HUD_HEIGHT, player_size, player_size, Color.YELLOW)
 
-    ## dessine le carre du joueur, centre au milieu de sa case actuelle
-    pyxel.rect(player_x * TILE_SIZE + marge, player_y * TILE_SIZE + marge, player_size, player_size, Color.YELLOW)
     dessiner_hud()                                                    ## dessine le HUD en dernier, par-dessus tout
+
+if levels:
+    charge_levels()
 
 pyxel.run(update, draw)
