@@ -3,33 +3,26 @@ import pyxel
 
 TILE_SIZE = 16
 HUD_HEIGHT = 10
+SPR_PLAYER = (0, 0)
+SPR_FLOOR  = (16, 0)
+SPR_BOX    = (32, 0)
+SPR_BOX_OK = (48, 0)
+SPR_WALL   = (64, 0)
 CONTROLS_HEIGHT = 30     ## height of the area at the bottom of the screen where the controls are shown
 
-player_x = 1
-player_y = 2
-boxLists = [(2, 2)]
 current_level = 1 # level number shown in the HUD
-player_step = 0
 game_finished = False
+player_step = 0
+
 
 ## named colors, easier to read than raw ints
 class Color(IntEnum):
-    RED = 8
-    GREEN = 3
     BLACK = 0
-    NAVY = 1
-    PURPLE = 2
-    BROWN = 4
-    DARK_BLUE = 5
-    LIGHT_BLUE = 6
+    GRAY = 3
     WHITE = 7
-    ORANGE = 9
-    YELLOW = 10
-    LIME = 11
-    CYAN = 12
-    GRAY = 13
-    PINK = 14
-    PEACH = 15
+    RED = 11
+    YELLOW = 14
+    LIME = 15
 
 ## Read the .txt files
 def read_levels(filename):
@@ -45,9 +38,36 @@ else:
     max_cols = 5
     max_rows = 5
 
+PALETTE = [
+    0x000000,
+    0x262B44,  
+    0x3A4466,  
+    0x5A6988,  
+    0x124E89,  
+    0x0099DB,  
+    0x2CE8F5,  
+    0xFFFFFF,  
+    0x68386C,  
+    0xB55088,  
+    0xF6757A,  
+    0xA22633,  
+    0x733E39,  
+    0xBE4A2F,  
+    0xFEE761, 
+    0x63C74D,  
+]
+
+
 width = max_cols * TILE_SIZE
 height = max_rows * TILE_SIZE + HUD_HEIGHT + CONTROLS_HEIGHT     ## + the controls area at the bottom
 pyxel.init(width, height, title="Sokoban", fps=60)
+pyxel.colors.from_list(PALETTE)
+
+pyxel.images[0].load(0, 0, "player.png")
+pyxel.images[0].load(16, 0, "floor.png")
+pyxel.images[0].load(32, 0, "box.png")
+pyxel.images[0].load(48, 0, "box_ok.png")
+pyxel.images[0].load(64, 0, "wall.png")
 
 level_map = []
 
@@ -169,6 +189,11 @@ def draw_controls():
     pyxel.text(4, y + 8,  "R: restart level",   Color.WHITE)
     pyxel.text(4, y + 16, "ESC: quit",             Color.GRAY)
 
+def draw_sprite(sprite, x, y, transparent=True):
+    u, v = sprite
+    colkey = Color.BLACK if transparent else None
+    pyxel.blt(x, y, 0, u, v, TILE_SIZE, TILE_SIZE, colkey)
+
 def draw():
     pyxel.cls(Color.BLACK)
 
@@ -183,7 +208,10 @@ def draw():
         pyxel.text(text_x, text_y, text, Color.LIME)
         draw_hud()
         return
-    
+
+    for i in range(max_rows):
+        for j in range(max_cols):
+            draw_sprite(SPR_WALL, j * TILE_SIZE, i * TILE_SIZE + HUD_HEIGHT, False)
     ##\--------Detect and draw the map content (walls, boxes and targets)---------/
     for i in range(len(level_map)):
         for j in range(len(level_map[i])):
@@ -191,28 +219,22 @@ def draw():
             tile_y = i * TILE_SIZE + HUD_HEIGHT
 
             if level_map[i][j] == "#":
-                pyxel.rect(tile_x, tile_y, TILE_SIZE, TILE_SIZE, Color.NAVY)
+                draw_sprite(SPR_WALL, tile_x, tile_y, False)
             elif level_map[i][j] == " ":
-                pyxel.rect(tile_x, tile_y, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
+                draw_sprite(SPR_FLOOR, tile_x, tile_y, False)
             elif level_map[i][j] == ".":
-                pyxel.rect(tile_x, tile_y, TILE_SIZE, TILE_SIZE, Color.DARK_BLUE)
-                center_x = tile_x + TILE_SIZE // 2
-                center_y = tile_y + TILE_SIZE // 2
-                pyxel.circ(center_x, center_y, 3, Color.WHITE)
-
+                draw_sprite(SPR_FLOOR, tile_x, tile_y, False)
+                pyxel.circ(tile_x + TILE_SIZE // 2, tile_y + TILE_SIZE // 2, 3, Color.WHITE)
 
     for bx, by in boxLists:                             ## loop over every box coordinate
-        if not level_map[by][bx] == ".":               ## brown if the box is not on a target, green otherwise
-            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE + HUD_HEIGHT, TILE_SIZE, TILE_SIZE, Color.BROWN)
+        x = bx * TILE_SIZE
+        y = by * TILE_SIZE + HUD_HEIGHT
+        if level_map[by][bx] == ".":                    ## green box sprite on a target, brown otherwise
+            draw_sprite(SPR_BOX_OK, x, y)
         else:
-            pyxel.rect(bx * TILE_SIZE, by * TILE_SIZE + HUD_HEIGHT, TILE_SIZE, TILE_SIZE, Color.GREEN)
-
-    
-    ## draw the player's square, centered in its current tile
-    player_size = 10
-    margin = (TILE_SIZE - player_size) // 2
-    pyxel.rect(player_x * TILE_SIZE + margin, player_y * TILE_SIZE + margin + HUD_HEIGHT, player_size, player_size, Color.YELLOW)
-
+            draw_sprite(SPR_BOX, x, y)
+    ## draw the player sprite in its current tile
+    draw_sprite(SPR_PLAYER, player_x * TILE_SIZE, player_y * TILE_SIZE + HUD_HEIGHT)
     draw_hud()                                                    ## draw the HUD last, on top of everything
     draw_controls()                                              ## controls reminder at the bottom of the screen
 
