@@ -63,11 +63,11 @@ height = max_rows * TILE_SIZE + HUD_HEIGHT + CONTROLS_HEIGHT     ## + the contro
 pyxel.init(width, height, title="Sokoban", fps=60)
 pyxel.colors.from_list(PALETTE)
 
-pyxel.images[0].load(0, 0, "player.png")
-pyxel.images[0].load(16, 0, "floor.png")
-pyxel.images[0].load(32, 0, "box.png")
-pyxel.images[0].load(48, 0, "box_ok.png")
-pyxel.images[0].load(64, 0, "wall.png")
+pyxel.images[0].load(0, 0, "assets\\player.png")
+pyxel.images[0].load(16, 0, "assets\\floor.png")
+pyxel.images[0].load(32, 0, "assets\\box.png")
+pyxel.images[0].load(48, 0, "assets\\box_ok.png")
+pyxel.images[0].load(64, 0, "assets\\wall.png")
 
 level_map = []
 
